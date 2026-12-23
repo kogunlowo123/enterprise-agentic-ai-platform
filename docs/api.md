@@ -18,27 +18,29 @@ that does not exist.
 
 The local profile verifies HS256 tokens signed with `EAIP_AUTH_HS256_SECRET`;
 `scripts/mint_dev_token.py <persona>` mints one for the synthetic personas
-`requester`, `approver`, `reader` and `other-tenant`.
+`requester`, `approver`, `reader`, `other-tenant` and the platform operator
+`operator`.
 
 | Role | Allows |
 |---|---|
 | `workflow.submit` | Submit a workflow |
 | `workflow.read` | Read a workflow |
-| `audit.read` | Read a workflow's events and history; verify the audit chain |
+| `audit.read` | Read a workflow's events and history |
+| `platform.audit` | Verify the audit chain. A platform operator role, not issued to tenant users. |
 | `approval.decide` | List, read and decide approvals |
 
 ## Routes
 
 | Method and path | Role | Purpose |
 |---|---|---|
-| `POST /v1/workflows` | `workflow.submit` | Submit a workflow. Requires an `Idempotency-Key` header (8 to 128 characters of `A-Z a-z 0-9 . _ : -`). Returns 202 and the workflow record. The same key with the same body returns the same workflow; the same key with a different body returns 409. |
+| `POST /v1/workflows` | `workflow.submit` | Submit a workflow. Requires an `Idempotency-Key` header (8 to 128 characters of `A-Z a-z 0-9 . _ : -`). Returns 202 and the workflow record. The same key with the same body returns the same workflow to the same caller; the same key from another principal, or with a different body or budget, returns 409. |
 | `GET /v1/workflows/{workflow_id}` | `workflow.read` | Status, budget, result or error |
 | `GET /v1/workflows/{workflow_id}/events` | `audit.read` | Audit events in order. `cursor` and `limit` (1 to 200) page through them. |
 | `GET /v1/workflows/{workflow_id}/history` | `audit.read` | Checkpoints and tool invocations, for replay and investigation |
 | `GET /v1/approvals` | `approval.decide` | Approvals in the caller's tenant, optionally filtered by `status` |
 | `GET /v1/approvals/{approval_id}` | `approval.decide` | One approval, including the exact tool, arguments and request digest |
 | `POST /v1/approvals/{approval_id}/decision` | `approval.decide` | Approve or deny. The body must repeat the `request_digest` being decided. |
-| `GET /v1/audit/verify` | `audit.read` | Recompute the audit hash chain. The chain is one sequence for the whole platform, so the result covers all tenants; it returns counts only, never event content. |
+| `GET /v1/audit/verify` | `platform.audit` | Recompute the audit hash chain. The chain is one sequence for the whole platform, so the result covers all tenants and no tenant role may call it; it returns counts only, never event content. |
 | `GET /healthz`, `GET /readyz` | none | Liveness; readiness (database reachable) |
 
 Workflow statuses: `queued`, `running`, `awaiting_approval`, then one of the

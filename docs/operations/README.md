@@ -425,7 +425,7 @@ before any implementation.
 | Delivery | Image vulnerability scan, SBOM | Planned (present only as unexecuted CI steps) |
 | Quality | Lint (`ruff check`) clean | Executed on the host: passed |
 | Quality | Static typing (`mypy`, strict) | Executed in the `dev` container: no issues in 65 source files |
-| Quality | Unit, contract, integration and security suites | 224 passed in the `dev` container against PostgreSQL 16 |
+| Quality | Unit, contract, integration and security suites | 226 passed in the `dev` container against PostgreSQL 16 |
 | Quality | Acceptance tests over HTTP against the Compose stack | 7 passed, including a stop and start of the API and worker while an approval was pending |
 | Quality | Load, soak and failure-injection tests | Planned |
 | Operations | Runbooks for incident response, backup, rotation and upgrades | Written; procedures not executed |

@@ -35,7 +35,7 @@ history unnoticed.
    prompts, tool arguments or tool results.
 5. **Verification.** `AuditLog.verify_chain` recomputes the chain from the
    first row and reports the first sequence number that does not match. It is
-   exposed as `GET /v1/audit/verify` for callers with the `audit.read` role.
+   exposed as `GET /v1/audit/verify` for callers with the `platform.audit` role, which is not a tenant role.
 6. **Tenant-scoped reads.** `GET /v1/workflows/{id}/events` returns a
    workflow's events for the caller's tenant only, paged by sequence number.
 
@@ -83,8 +83,9 @@ creating request appends, and a decision succeeds once.
 - **Truncating the tail** (removing the newest rows) leaves a valid shorter
   chain. Detecting it needs an external record of the last sequence number
   and hash.
-- **The verify endpoint is global.** Any tenant's `audit.read` holder triggers
-  a full-table scan and learns the total number of events across tenants.
+- **The verify endpoint is global.** It scans the whole table and reports the
+  total event count, so it is restricted to the `platform.audit` operator role
+  and refused for every tenant role. It still runs the scan inline on request.
 - **Audit appends are not in the same transaction as the fact they record.**
   The API inserts the workflow row, then appends `workflow.started`, then
   enqueues the task, as separate statements; a decision, its event and its

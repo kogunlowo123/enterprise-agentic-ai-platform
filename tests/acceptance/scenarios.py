@@ -18,6 +18,7 @@ from enterprise_ai_contracts.records import Principal
 from identity import (
     ROLE_APPROVAL_DECIDE,
     ROLE_AUDIT_READ,
+    ROLE_PLATFORM_AUDIT,
     ROLE_WORKFLOW_READ,
     ROLE_WORKFLOW_SUBMIT,
     mint_local_token,
@@ -33,6 +34,9 @@ PERSONAS = {
         principal_id="user-approver",
         tenant_id="acme",
         roles=frozenset({ROLE_APPROVAL_DECIDE, ROLE_WORKFLOW_READ, ROLE_AUDIT_READ}),
+    ),
+    "operator": Principal(
+        principal_id="user-operator", tenant_id="platform-ops", roles=frozenset({ROLE_PLATFORM_AUDIT})
     ),
     "other-tenant": Principal(
         principal_id="user-globex",
@@ -145,7 +149,7 @@ class Api:
         return dict(response.json())
 
     def audit_chain(self) -> dict[str, Any]:
-        response = self.request("GET", "/v1/audit/verify", "requester")
+        response = self.request("GET", "/v1/audit/verify", "operator")
         assert response.status_code == 200, response.text
         return dict(response.json())
 

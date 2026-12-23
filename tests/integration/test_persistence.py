@@ -19,14 +19,20 @@ INPUT = {"supplier_id": "S-1001", "requested_status": "approved", "justification
 
 
 def new_workflow(
-    db: Any, *, tenant: str = "acme", key: str | None = None, input: dict[str, Any] = INPUT
+    db: Any,
+    *,
+    tenant: str = "acme",
+    key: str | None = None,
+    input: dict[str, Any] = INPUT,
+    principal: str = "user-1",
+    budget: WorkflowBudget | None = None,
 ) -> Any:
     return WorkflowStore(db).create(
         tenant_id=tenant,
-        principal_id="user-1",
+        principal_id=principal,
         workflow_type="supplier_onboarding_review",
         input=input,
-        budget=WorkflowBudget(),
+        budget=budget or WorkflowBudget(),
         idempotency_key=key or f"k-{time.monotonic_ns()}",
         request_id="req-12345678",
         trace_id=None,
@@ -78,6 +84,16 @@ def test_workflow_creation_is_idempotent_per_tenant_and_key(platform_db: Any) ->
         new_workflow(platform_db, key="idem-store-1", input={**INPUT, "supplier_id": "S-1002"})
     other, created_other = new_workflow(platform_db, tenant="globex", key="idem-store-1")
     assert created_other and other.workflow_id != first.workflow_id
+
+
+def test_idempotency_key_is_bound_to_the_principal_and_the_budget(platform_db: Any) -> None:
+    first, _ = new_workflow(platform_db, key="idem-bound-1")
+    with pytest.raises(IdempotencyConflict):  # another user in the same tenant guesses the key
+        new_workflow(platform_db, key="idem-bound-1", principal="user-2")
+    with pytest.raises(IdempotencyConflict):
+        new_workflow(platform_db, key="idem-bound-1", budget=WorkflowBudget(max_steps=50))
+    again, created = new_workflow(platform_db, key="idem-bound-1")
+    assert not created and again.workflow_id == first.workflow_id
 
 
 def test_workflow_lookup_is_scoped_to_the_tenant(platform_db: Any) -> None:

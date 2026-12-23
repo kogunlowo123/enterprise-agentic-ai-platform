@@ -66,10 +66,14 @@ class WorkflowStore:
     ) -> tuple[WorkflowRecord, bool]:
         """Insert a workflow. Returns ``(record, created)``.
 
-        Repeating a request with the same idempotency key and body returns the
-        original record; the same key with a different body is a conflict.
+        Repeating a request with the same idempotency key, caller, body and
+        budget returns the original record. The same key from another principal,
+        or with a different body or budget, is a conflict: a key never hands
+        one caller's workflow to another.
         """
-        input_digest = digest({"workflow_type": workflow_type, "input": input})
+        input_digest = digest(
+            {"workflow_type": workflow_type, "input": input, "budget": budget.model_dump(mode="json")}
+        )
         with self._db.transaction() as conn:
             row = conn.execute(
                 """
@@ -99,7 +103,11 @@ class WorkflowStore:
                 "SELECT * FROM workflows WHERE tenant_id = %s AND idempotency_key = %s",
                 (tenant_id, idempotency_key),
             ).fetchone()
-        if existing is None or existing["input_digest"] != input_digest:
+        if (
+            existing is None
+            or existing["principal_id"] != principal_id
+            or existing["input_digest"] != input_digest
+        ):
             raise IdempotencyConflict("idempotency key reused with a different request")
         return _workflow(existing), False
 

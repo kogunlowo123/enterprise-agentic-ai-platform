@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from api_service.dependencies import PlatformDep, require_role
 from enterprise_ai_contracts.records import Principal
-from identity import ROLE_AUDIT_READ
+from identity import ROLE_PLATFORM_AUDIT
 
 router = APIRouter(prefix="/v1/audit", tags=["audit"])
 
@@ -20,7 +20,7 @@ class ChainStatus(BaseModel):
 
 @router.get("/verify", response_model=ChainStatus, summary="Verify the audit hash chain")
 def verify_chain(
-    platform: PlatformDep, _principal: Annotated[Principal, Depends(require_role(ROLE_AUDIT_READ))]
+    platform: PlatformDep, _principal: Annotated[Principal, Depends(require_role(ROLE_PLATFORM_AUDIT))]
 ) -> ChainStatus:
     result = platform.audit.verify_chain()
     return ChainStatus(

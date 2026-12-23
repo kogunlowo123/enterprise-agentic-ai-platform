@@ -27,6 +27,7 @@ from enterprise_ai_contracts.records import Principal
 from identity import (
     ROLE_APPROVAL_DECIDE,
     ROLE_AUDIT_READ,
+    ROLE_PLATFORM_AUDIT,
     ROLE_WORKFLOW_READ,
     ROLE_WORKFLOW_SUBMIT,
     Hs256TokenVerifier,
@@ -57,6 +58,9 @@ PERSONAS = {
         roles=frozenset({ROLE_WORKFLOW_SUBMIT, ROLE_WORKFLOW_READ, ROLE_APPROVAL_DECIDE}),
     ),
     "reader": Principal(principal_id="user-reader", tenant_id="acme", roles=frozenset({ROLE_WORKFLOW_READ})),
+    "operator": Principal(
+        principal_id="user-operator", tenant_id="platform-ops", roles=frozenset({ROLE_PLATFORM_AUDIT})
+    ),
     "other-tenant": Principal(
         principal_id="user-globex",
         tenant_id="globex",

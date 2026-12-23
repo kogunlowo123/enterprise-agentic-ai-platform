@@ -20,6 +20,8 @@ ROLE_WORKFLOW_SUBMIT = "workflow.submit"
 ROLE_WORKFLOW_READ = "workflow.read"
 ROLE_APPROVAL_DECIDE = "approval.decide"
 ROLE_AUDIT_READ = "audit.read"
+# Platform-wide operations. Not a tenant role: it must not be issued to tenant users.
+ROLE_PLATFORM_AUDIT = "platform.audit"
 
 MIN_HMAC_KEY_BYTES = 32
 _REQUIRED_CLAIMS = ["sub", "exp", "iat", "iss", "aud", "tenant"]

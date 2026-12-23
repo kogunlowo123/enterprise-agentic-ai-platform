@@ -97,6 +97,18 @@ def test_grant_is_bound_to_tool_arguments_key_audience_and_time(client: McpToolC
     refused(client, GET, args, "not-a-token")
 
 
+def test_a_grant_is_accepted_once(client: McpToolClient, tool_server: ToolServer) -> None:
+    args = {"supplier_id": "S-1001"}
+    token = grant(GET, args)
+    assert client.call(GET, args, grant=token)["found"] is True
+    assert "already used" in refused(client, GET, args, token)
+    with tool_server.store._db.connection() as conn:
+        row = conn.execute(
+            "SELECT count(*) AS n FROM tool_access_log WHERE reason = 'grant already used'"
+        ).fetchone()
+    assert row["n"] >= 1
+
+
 def test_read_grant_cannot_write_and_write_needs_an_approval_reference(client: McpToolClient) -> None:
     args = {"supplier_id": "S-1010", "status": "approved", "reason": "attempted without approval"}
     read_grant = grant(SET, args, capability=ToolCapability.READ, approval_id=None)
@@ -121,9 +133,8 @@ def test_arguments_are_validated_by_the_server(client: McpToolClient) -> None:
 
 def test_write_executes_once_per_idempotency_key(client: McpToolClient, tool_server: ToolServer) -> None:
     args = {"supplier_id": "S-1012", "status": "approved", "reason": "idempotency test"}
-    token = grant(SET, args, idempotency_key="idem-fixed-1012")
-    first = client.call(SET, args, grant=token)
-    second = client.call(SET, args, grant=token)
+    first = client.call(SET, args, grant=grant(SET, args, idempotency_key="idem-fixed-1012"))
+    second = client.call(SET, args, grant=grant(SET, args, idempotency_key="idem-fixed-1012"))
     assert first["deduplicated"] is False and second["deduplicated"] is True
     assert first["version"] == second["version"] == 2
     assert tool_server.store.write_count("acme", "S-1012") == 1

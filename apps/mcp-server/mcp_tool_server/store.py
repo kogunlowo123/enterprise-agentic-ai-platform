@@ -138,6 +138,20 @@ class SupplierStore:
                 (tool, "allowed" if allowed else "refused", reason, tenant_id, agent_id, invocation_id),
             )
 
+    def consume_grant(self, jti: str, expires_at_epoch: int) -> bool:
+        """Record a grant id as used. Returns ``False`` if it was used before."""
+        with self._db.transaction() as conn:
+            conn.execute("DELETE FROM used_grants WHERE expires_at < now() - interval '5 minutes'")
+            row = conn.execute(
+                """
+                INSERT INTO used_grants (jti, expires_at) VALUES (%s, to_timestamp(%s))
+                ON CONFLICT (jti) DO NOTHING
+                RETURNING jti
+                """,
+                (jti, expires_at_epoch),
+            ).fetchone()
+        return row is not None
+
     def write_count(self, tenant_id: str, supplier_id: str) -> int:
         """Number of executed writes for a supplier. Used by tests and runbooks."""
         with self._db.connection() as conn:

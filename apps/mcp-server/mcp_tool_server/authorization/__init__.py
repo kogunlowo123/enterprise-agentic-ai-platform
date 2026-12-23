@@ -37,6 +37,16 @@ class ToolAuthorizer:
         except GrantError as exc:
             self._store.log_access(tool=tool, allowed=False, reason=str(exc))
             raise Unauthorized(f"unauthorized: {exc}") from exc
+        if not self._store.consume_grant(claims.jti, claims.exp):
+            self._store.log_access(
+                tool=tool,
+                allowed=False,
+                reason="grant already used",
+                tenant_id=claims.tenant_id,
+                agent_id=claims.sub,
+                invocation_id=claims.invocation_id,
+            )
+            raise Unauthorized("unauthorized: grant already used")
         self._store.log_access(
             tool=tool,
             allowed=True,

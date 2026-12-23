@@ -118,7 +118,7 @@ Each path lists the mitigation ids from section 6.
 | ID | Path | Mitigations |
 |---|---|---|
 | R1 | A requester or approver denies having submitted or decided. | M17, M18 |
-| R2 | An agent's tool call leaves no trace. | M18 |
+| R2 | **A grant captured before its first use can be used by the capturer.** Each grant is accepted once (`used_grants`, `integration/test_tool_server.py::test_a_grant_is_accepted_once`), so replay after use is refused, but nothing binds a grant to the connection that presents it. | A party able to read traffic between the platform and the tool server could race the legitimate call within the grant lifetime (default 60 seconds). | Mutual TLS between the services. | Planned |
 | R3 | The tool server executes a call the platform has no record of. | M8, M18 |
 
 ### Information disclosure
@@ -157,7 +157,7 @@ Each path lists the mitigation ids from section 6.
 ## 6. Mitigations mapped to code and tests
 
 Status applies to the mitigation as described. All tests named here were part
-of the suite that passed (224 tests) in a Linux development container against
+of the suite that passed (226 tests) in a Linux development container against
 PostgreSQL 16.
 
 | ID | Mitigation | Code | Tests | Status |
@@ -197,14 +197,14 @@ close it.
 | ID | Residual risk | Effect | What would close it | Status of the fix |
 |---|---|---|---|---|
 | R1 | **The grant key is a shared HS256 secret.** The tool server holds the same key the platform signs with. | A compromised tool server can mint valid grants. It gains nothing beyond its own tools and data, but the "verify, cannot mint" property does not hold, and anyone who obtains the key can call any tool for any tenant. | Asymmetric grant signing with the private key held only by the platform. | Planned |
-| R2 | **Grants can be replayed within their lifetime.** There is no `jti` store. | A captured read grant returns the same tenant-scoped data again until it expires (default 60 seconds). A captured write grant can be replayed, but the write ledger returns the stored result and does not write again. | A `jti` store on the tool server, or mutual TLS so a captured grant is unusable from elsewhere. | Planned |
+| R2 | **A grant captured before its first use can be used by the capturer.** Each grant is accepted once (`used_grants`, `integration/test_tool_server.py::test_a_grant_is_accepted_once`), so replay after use is refused, but nothing binds a grant to the connection that presents it. | A party able to read traffic between the platform and the tool server could race the legitimate call within the grant lifetime (default 60 seconds). | Mutual TLS between the services. | Planned |
 | R3 | **The rate limiter is in process memory.** | With N API replicas the effective limit is N times the configured value, and it resets on restart. It runs after authentication, so unauthenticated requests are not rate limited at all. | A limiter at the ingress or in a shared store, including a pre-authentication limit. | Planned |
 | R4 | **The audit chain does not protect against a database superuser or the table owner.** | Such a user can disable the triggers, rewrite rows and recompute the chain. Removing the newest rows leaves a valid shorter chain. Nothing exports the head hash. | External write-once storage for events and periodic anchoring of the head hash. | Planned |
 | R5 | **The model is a mock.** | Resistance of a real model to prompt injection, its tendency to emit schema-valid output from these prompts, and the usefulness of its risk opinion are untested. The tests show that policy holds when the model obeys an injected instruction; they do not show what a real model would do. | A real provider adapter plus an adversarial evaluation suite. | Planned |
 | R6 | **No PostgreSQL row-level security.** | Tenant isolation rests entirely on application code adding `tenant_id` to each query. A query written without the filter would cross tenants and nothing in the database would stop it. | RLS policies keyed on a per-connection tenant setting. | Planned |
 | R7 | **One database role per database, and it also runs migrations.** | `platform_app` and `tool_app` own their databases. The runtime credential can alter schema, drop the audit triggers, and read every tenant's rows. | Separate migration and runtime roles; revoke DDL and trigger rights from the runtime role. | Planned |
 | R8 | **No worker lease heartbeat.** | A task that runs longer than the lease (default 60 seconds) becomes claimable by another worker. The per-workflow advisory lock and idempotent steps prevent a double write, but work can be repeated and a task can be settled late. | A heartbeat that extends the lease while the task runs. | Planned |
-| R9 | The audit verify endpoint is global. | Any tenant's `audit.read` holder can trigger a full scan and learns the total event count across tenants. | Restrict to an operator role or verify per tenant. | Planned |
+| R9 | Audit chain verification runs inline. | The endpoint is restricted to the `platform.audit` operator role and refused for tenant roles (`security/test_api_security.py::test_roles_are_enforced_per_operation`), but each call scans the whole table. | Run verification as a background job and serve the stored result. | Planned |
 | R10 | Audit appends are separate statements from the facts they record. | A crash between creating a workflow and appending `workflow.started`, or between a decision and its event, leaves the audit trail without that event until it is repaired: a client retry rewrites the submission event, and the worker's maintenance loop rewrites a decision event and its resume task (`test_resilience.py::test_submit_retry_repairs_a_workflow_stored_without_its_event_or_task`, `::test_decision_committed_without_its_event_or_task_is_recovered`). A submission that is never retried stays unrepaired. | Write the fact and the event in one transaction (transactional outbox). | Planned |
 | R11 | Checkpoints, `approvals.arguments` and `tool_invocations.result` hold business data outside the hash chain and without field-level protection. | A database reader sees tool results and arguments; changes to them are not detected by chain verification. | Encryption at rest, RLS, retention limits. | Planned |
 | R12 | No TLS between services and no network policy beyond the Compose network. | Traffic between containers, including grants and database passwords, is readable by anything on that network. | TLS and mutual authentication in the production profile. | Planned |

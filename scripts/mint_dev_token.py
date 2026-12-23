@@ -19,6 +19,7 @@ from enterprise_ai_contracts.records import Principal  # noqa: E402
 from identity import (  # noqa: E402
     ROLE_APPROVAL_DECIDE,
     ROLE_AUDIT_READ,
+    ROLE_PLATFORM_AUDIT,
     ROLE_WORKFLOW_READ,
     ROLE_WORKFLOW_SUBMIT,
     mint_local_token,
@@ -36,6 +37,9 @@ PERSONAS = {
         roles=frozenset({ROLE_APPROVAL_DECIDE, ROLE_WORKFLOW_READ, ROLE_AUDIT_READ}),
     ),
     "reader": Principal(principal_id="user-reader", tenant_id="acme", roles=frozenset({ROLE_WORKFLOW_READ})),
+    "operator": Principal(
+        principal_id="user-operator", tenant_id="platform-ops", roles=frozenset({ROLE_PLATFORM_AUDIT})
+    ),
     "other-tenant": Principal(
         principal_id="user-globex",
         tenant_id="globex",

@@ -97,7 +97,7 @@ def test_audit_trail_records_every_agent_tool_model_and_approval_event(stack: St
     assert {e["tenant_id"] for e in events} == {"acme"}
     assert {e["workflow_id"] for e in events} == {workflow_id}
 
-    chain = stack.client.get("/v1/audit/verify", headers=bearer("requester")).json()
+    chain = stack.client.get("/v1/audit/verify", headers=bearer("operator")).json()
     assert chain["valid"] is True and chain["events_checked"] >= len(events)
 
 

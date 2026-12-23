@@ -109,7 +109,10 @@ def test_roles_are_enforced_per_operation(stack: Stack) -> None:
         == 403
     )
     assert stack.client.get("/v1/approvals", headers=bearer("requester")).status_code == 403
-    assert stack.client.get("/v1/audit/verify", headers=bearer("reader")).status_code == 403
+    # Chain verification spans every tenant, so no tenant role reaches it.
+    for persona in ("reader", "requester", "approver", "other-tenant"):
+        assert stack.client.get("/v1/audit/verify", headers=bearer(persona)).status_code == 403
+    assert stack.client.get("/v1/audit/verify", headers=bearer("operator")).status_code == 200
     workflow_id = stack.submit("S-1001").json()["workflow_id"]
     assert stack.client.get(f"/v1/workflows/{workflow_id}", headers=bearer("reader")).status_code == 200
     assert (

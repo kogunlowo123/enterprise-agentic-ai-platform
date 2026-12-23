@@ -12,7 +12,7 @@ Read this before relying on the commands below.
 
 | Item | Status |
 |---|---|
-| Automated test suite (unit, contract, integration, security) | Executed in a Linux development container built from the `dev` target, against a PostgreSQL 16 container: 224 tests passed. |
+| Automated test suite (unit, contract, integration, security) | Executed in a Linux development container built from the `dev` target, against a PostgreSQL 16 container: 226 tests passed. |
 | The same code paths this runbook drives over HTTP (submit, approve, write, audit) | Exercised by the integration and security tests in one process, with the API called through an in-process test client and the tool server over a real MCP session. |
 | `runtime` image build and the full stack | Executed with Podman 5.8.10 and podman-compose 1.6.0 on Windows 11 (`uvx podman-compose up --build -d`). All services became healthy. |
 | `docker compose up --build --wait` as written below | Not executed: Docker is not installed on the test machine. |
@@ -73,7 +73,7 @@ Expected body: `{"status":"ready"}`.
 
 ## 3. Mint tokens for two synthetic personas
 
-The local profile signs caller tokens with the HS256 secret in `.env`. Four
+The local profile signs caller tokens with the HS256 secret in `.env`. Five
 personas are defined in `scripts/mint_dev_token.py`:
 
 | Persona | Principal | Tenant | Roles |
@@ -81,11 +81,13 @@ personas are defined in `scripts/mint_dev_token.py`:
 | `requester` | `user-requester` | `acme` | `workflow.submit`, `workflow.read`, `audit.read` |
 | `approver` | `user-approver` | `acme` | `approval.decide`, `workflow.read`, `audit.read` |
 | `reader` | `user-reader` | `acme` | `workflow.read` |
-| `other-tenant` | `user-globex` | `globex` | all four roles |
+| `other-tenant` | `user-globex` | `globex` | all four tenant roles |
+| `operator` | `user-operator` | `platform-ops` | `platform.audit` |
 
 ```sh
 REQUESTER=$(uv run --env-file .env python scripts/mint_dev_token.py requester)
 APPROVER=$(uv run --env-file .env python scripts/mint_dev_token.py approver)
+OPERATOR=$(uv run --env-file .env python scripts/mint_dev_token.py operator)
 ```
 
 Tokens last one hour by default (`--ttl-seconds` changes that).
@@ -172,9 +174,9 @@ curl -s "http://127.0.0.1:8080/v1/workflows/$WORKFLOW_ID/events?limit=200" \
 curl -s http://127.0.0.1:8080/v1/workflows/$WORKFLOW_ID/history \
   -H "Authorization: Bearer $REQUESTER" | jq '.tool_invocations[] | {agent_id, tool, capability, status}'
 
-# Recompute the audit hash chain.
+# Recompute the audit hash chain (platform operator role; tenant roles get 403).
 curl -s http://127.0.0.1:8080/v1/audit/verify \
-  -H "Authorization: Bearer $REQUESTER" | jq
+  -H "Authorization: Bearer $OPERATOR" | jq
 ```
 
 `/v1/audit/verify` returns `{"valid": true, "events_checked": N,
@@ -218,7 +220,7 @@ database passwords in `.env` no longer match the roles in the volume; see the
 ## 10. Run the tests
 
 Tests that need PostgreSQL are skipped unless `TEST_DATABASE_URL` is set. The
-recorded 224-test run used Podman, with the repository mounted into a
+recorded 226-test run used Podman, with the repository mounted into a
 container of the `dev` image and a throwaway PostgreSQL 16 container on the
 same network. The commands below are the Docker equivalent using the copy of
 the source baked into the `dev` image; this exact sequence has not been

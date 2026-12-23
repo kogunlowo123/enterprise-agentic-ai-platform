@@ -52,10 +52,12 @@ not enforced by a replay store; see Risks.
 - **A policy decision call from the tool server back to the platform.** Keeps
   one source of truth but makes the tool server depend on the platform's
   availability and adds a round trip per call. Rejected for the local profile.
-- **A `jti` store on the tool server to reject replays.** Deferred. Writes are
-  already deduplicated by idempotency key, so a replayed write grant cannot
-  write twice; a replayed read grant returns the same tenant-scoped data the
-  holder already received.
+- **Relying on idempotency alone instead of recording used grants.**
+  Rejected. Writes are deduplicated by idempotency key, but a captured read
+  grant would return tenant data again until it expired. The tool server
+  records each accepted `jti` in `used_grants` and refuses a second
+  presentation; the platform mints a new grant for every attempt, including
+  retries.
 
 ## Consequences
 
@@ -72,10 +74,11 @@ not enforced by a replay store; see Risks.
   with, so a compromised tool server can mint grants for itself. This only
   lets it call its own tools, but it removes the independence the design aims
   for. Mitigation is asymmetric signing (**Planned**).
-- **Replay within the lifetime.** There is no `jti` store. A captured read
-  grant can be replayed until it expires and returns the same data. A captured
-  write grant can be replayed but the write ledger returns the stored result
-  without writing again.
+- **Replay.** A grant is accepted once: the tool server stores its `jti` until
+  after expiry and refuses a second presentation
+  (`tests/integration/test_tool_server.py::test_a_grant_is_accepted_once`).
+  A grant captured before its first use can still be used by whoever presents
+  it first; transport security between the two services is **Planned**.
 - **Clock skew** between the two services shortens or lengthens the effective
   lifetime.
 
@@ -83,8 +86,6 @@ not enforced by a replay store; see Risks.
 
 - The tool server is operated by a different team or runs in a different trust
   zone from the platform: move to asymmetric signing first.
-- A tool is added whose read result is sensitive enough that replay inside the
-  grant lifetime matters: add a `jti` store.
 - Tools are added that are not idempotent by key.
 
 ## Evidence

@@ -50,9 +50,9 @@ podman run --rm --network <net> -v "<repo>:/app" \
 | `gitleaks dir` 8.30.1 over the files git would track | No leaks, after one token-shaped test literal was replaced (see defects) |
 | `pytest tests/unit` | 112 passed |
 | `pytest tests/contract` | 31 passed |
-| `pytest tests/integration` | 56 passed |
+| `pytest tests/integration` | 58 passed |
 | `pytest tests/security` | 25 passed |
-| `pytest` (all of the above; acceptance skipped without a stack) | 224 passed, 7 skipped, 40 s |
+| `pytest` (all of the above; acceptance skipped without a stack) | 226 passed, 7 skipped, 39 s |
 
 Acceptance suite against the running Compose stack, on the host:
 
@@ -132,6 +132,13 @@ prompt lock file, the tool policy and the model alias table.
   rewrites them, and the worker repairs decisions
   (`test_submit_retry_repairs_a_workflow_stored_without_its_event_or_task`,
   `test_decision_committed_without_its_event_or_task_is_recovered`).
+- A review after the first push found three access-control gaps, all fixed with
+  tests: chain verification was open to any tenant holding `audit.read` (now the
+  operator role `platform.audit`); an idempotency key was not bound to the
+  caller, so another user in the tenant who guessed a key received that
+  workflow's record (now a conflict, and the budget is part of the comparison);
+  and the tool server did not enforce single use of a grant (it now records
+  each grant id and refuses a second presentation).
 - A unit test held a token-shaped string literal that the secret scanner
   flagged. It was never a credential; the test now builds the value at run time.
 - Under rootless Podman, CPU and memory limits in `compose.yaml` prevented the
@@ -155,8 +162,8 @@ prompt lock file, the tool policy and the model alias table.
   injected key resolver only. The local profile uses a shared HS256 secret.
 - **Tool grants use a shared HS256 key** between the platform and the tool
   server, so the tool server could mint grants. Asymmetric signing is planned.
-  A read grant can be replayed within its 60-second lifetime; writes are
-  deduplicated by idempotency key.
+  Each grant is accepted once by the tool server, but a grant captured in
+  transit before its first use is not bound to the connection presenting it.
 - **Duration budget** is unit-tested only and measures execution time, not time
   spent waiting for a human.
 - **Metrics are not exported**, and trace export over OTLP was not run against a
@@ -165,8 +172,8 @@ prompt lock file, the tool policy and the model alias table.
   unauthenticated requests are not limited by the platform.
 - **The policy version that produced a tool decision is not recorded** in the
   audit event or the tool ledger.
-- **`/v1/audit/verify` covers the whole chain**, so any holder of `audit.read`
-  can trigger a full scan and learn the total event count across tenants.
+- **`/v1/audit/verify` scans the whole chain inline.** It is restricted to the
+  `platform.audit` operator role.
 - **A dead-lettered task cannot be re-driven.** The workflow is already
   terminal; recovery is a new submission and a new approval.
 - **A submission that crashes before its audit event is written and is never
