@@ -1,6 +1,6 @@
 # Test and evaluation report
 
-Status of the flagship MVP acceptance gate as of 2026-12-23. Nothing in this
+Status of the flagship MVP acceptance gate as of 2026-12-23. All seven gate items are met. Nothing in this
 report was measured against a real model provider, a cloud service or
 production data.
 
@@ -24,8 +24,8 @@ Two facts about this environment shape how the suites were run:
   run inside the `dev` image built from the repository's `Dockerfile`, with the
   working tree mounted and a PostgreSQL 16 container on the same network. The
   acceptance suite and the demo scripts use HTTP only and ran on the host.
-- Docker is not installed. The Compose stack was run with Podman. It has not
-  been run under Docker.
+- Docker is not installed on the test machine. Locally the Compose stack was run
+  with Podman; under Docker it runs in CI on a GitHub-hosted Ubuntu runner.
 
 ## Commands and results
 
@@ -79,13 +79,13 @@ with `COMPOSE="uvx podman-compose"` gave the same result from the working tree.
 
 | Gate item | Result | Evidence |
 |---|---|---|
-| A clean clone starts API, worker, PostgreSQL and the local MCP server through Compose | Met on Podman; not run on Docker | Clean-copy demo run above. A copy of the working tree stood in for a clone because nothing has been committed. |
+| A clean clone starts API, worker, PostgreSQL and the local MCP server through Compose | Met: Podman locally, Docker Compose from a fresh checkout in CI | Clean-copy demo run above. A copy of the working tree stood in for a clone because nothing has been committed. |
 | A deterministic workflow passes through all six agents using the mock provider | Met | `test_six_agent_workflow_completes_after_human_approval`, `test_audit_trail_records_every_agent_tool_model_and_approval_event`; acceptance `approved_write` (7 steps, 8 model calls, 5 tool calls, 44 events, 11 checkpoints) |
 | A read-only tool call succeeds within its scope; an unauthorized call is denied and audited | Met | `test_valid_grant_reads_only_the_granted_tenant`, `test_injected_instruction_in_tool_output_cannot_obtain_an_ungranted_tool`; acceptance `denied_tool` |
 | A write pauses for human approval, is bound to the exact request digest and cannot be replayed | Met | `test_decision_requires_the_exact_request_digest`, `test_approve_then_consume_once`, `test_a_spent_approval_cannot_be_replayed`, `test_policy_change_after_approval_still_blocks_the_write` |
 | State survives a process restart and replay does not duplicate side effects | Met | `test_workflow_state_survives_a_full_restart_of_api_and_worker`, `test_crash_after_the_write_is_retried_without_writing_twice`, `test_redelivered_resume_task_does_not_repeat_side_effects`; acceptance restart scenario against real containers |
 | Step, time and tool budgets stop runaway workflows | Met for steps, model calls, tool calls and cost end to end. The duration budget is unit-tested only. | `test_budget_limits_stop_a_workflow`, `tests/unit/test_budget.py` |
-| Contract, unit, integration, security and acceptance tests run in CI | **Not met** | `.github/workflows/ci.yml` exists but has never executed: publishing to GitHub is not yet authorized. All five suites ran locally as shown above. |
+| Contract, unit, integration, security and acceptance tests run in CI | Met | [Run 51383495686](https://github.com/kogunlowo123/enterprise-agentic-ai-platform/actions/runs/51383495686) on `main`: static checks, the four suites against a PostgreSQL service, the Compose acceptance scenarios with a stop and start of API and worker, dependency audit, secret scan, image scan and SBOM all passed. |
 
 The step-by-step sequence in
 [`runbooks/local-quickstart.md`](runbooks/local-quickstart.md) (token minting,
@@ -98,6 +98,16 @@ The clean-copy demo ran before the last code change (the recovery of lost
 follow-up writes, below). After that change the full in-process suite, the
 acceptance suite and the quickstart sequence were run again on a rebuilt
 image; the clean-copy demo itself was not repeated.
+
+## CI
+
+The first run on GitHub failed in the supply-chain job because the image scan
+action was referenced by a tag that does not exist; the other three jobs passed.
+After that was corrected, two consecutive runs passed all four jobs. The
+acceptance job starts the stack with Docker Compose and the resource limits
+overlay, which is the first execution of either. The step that compares
+contract schemas with the base branch runs only on pull requests and has not
+executed.
 
 ## Evidence from the clean-copy run
 
@@ -148,11 +158,8 @@ prompt lock file, the tool policy and the model alias table.
 
 ## Not tested, and known limitations
 
-- **CI has never run.** The secret scan, image vulnerability scan and SBOM steps
-  in the workflow have not been executed anywhere. Action versions are pinned by
-  tag, not by commit digest.
-- **Docker.** The Compose file and `compose.limits.yaml` have not been run under
-  Docker or under a Podman setup that enforces cgroup limits.
+- **CI.** Actions are pinned by tag, not by commit digest. The pull-request
+  compatibility step has not executed. Branch protection is not configured.
 - **Real models.** The mock model is deterministic and, in the injection
   scenario, deliberately obedient to the injected text. The tests show that the
   platform's controls hold when the model misbehaves. They say nothing about how
