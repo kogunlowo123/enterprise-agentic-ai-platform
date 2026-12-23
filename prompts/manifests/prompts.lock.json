@@ -1,0 +1,72 @@
+{
+  "lock_version": 1,
+  "prompts": {
+    "executor.propose": {
+      "path": "registry/executor.propose/v1.md",
+      "sha256": "5a37fb87e17726f591e099eb6c52f9f367a5ff3962a8e4ee3b3f43f1803f8ed3",
+      "variables": [
+        "assessment",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "planner.plan": {
+      "path": "registry/planner.plan/v1.md",
+      "sha256": "32fe7cc1254ea5a5b49eb27407559ccc6837ea130d990edd99e89ad1e3965247",
+      "variables": [
+        "objective",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "researcher.next_action": {
+      "path": "registry/researcher.next_action/v1.md",
+      "sha256": "4431c4b9580b7f2091a48e9ffe610c43f2ecc28ddb8412595ac684ea1a0fb21d",
+      "variables": [
+        "allowed_tools",
+        "denied",
+        "evidence",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "researcher.summarize": {
+      "path": "registry/researcher.summarize/v1.md",
+      "sha256": "2269f4ef658e55846e1cb28f2039715fbcaaff2f48cf35f64dc3c95b252cdf91",
+      "variables": [
+        "denied",
+        "evidence",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "reviewer.verify": {
+      "path": "registry/reviewer.verify/v1.md",
+      "sha256": "d4af0b64ad41465e309287ef3d5d1cb8fdb0c2f4dcb7936a3acbbb2c7aa1f793",
+      "variables": [
+        "observed",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "security_coordinator.assess": {
+      "path": "registry/security_coordinator.assess/v1.md",
+      "sha256": "4d9582ea2fac452deec55b7ac98ee0a112b77d0dd8d9874fe4754c55cfdc6c04",
+      "variables": [
+        "denied_tool_calls",
+        "findings",
+        "request"
+      ],
+      "version": "v1"
+    },
+    "supervisor.route": {
+      "path": "registry/supervisor.route/v1.md",
+      "sha256": "1b31e29d4bb7050559cc77dbe8961b72ce491374a6c82a8a12347af90166199a",
+      "variables": [
+        "request",
+        "workflow_type"
+      ],
+      "version": "v1"
+    }
+  }
+}

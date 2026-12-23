@@ -1,0 +1,135 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.10.10"
+  PYTHONPATH: packages:apps/api:apps/worker:apps/mcp-server:.
+
+jobs:
+  static:
+    name: lint, types, generated artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Generated schemas, prompt lock and OpenAPI document are current
+        run: |
+          uv run python -m enterprise_ai_contracts.export --check
+          uv run python scripts/lock_prompts.py --check
+          uv run python scripts/export_openapi.py --check
+      - name: Contract schemas are backward compatible with the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p "$RUNNER_TEMP/baseline"
+          git archive "origin/${{ github.base_ref }}" packages/enterprise_ai_contracts/schemas/v1 \
+            | tar -x -C "$RUNNER_TEMP/baseline"
+          uv run python -m enterprise_ai_contracts.compatibility \
+            --baseline "$RUNNER_TEMP/baseline/packages/enterprise_ai_contracts/schemas/v1" \
+            --current packages/enterprise_ai_contracts/schemas/v1
+
+  tests:
+    name: unit, contract, integration, security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:ci-only-not-a-secret@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run pytest tests/unit tests/contract tests/integration tests/security -q --junitxml=reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit
+          path: reports/junit.xml
+
+  acceptance:
+    name: compose stack acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: [static, tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run python scripts/bootstrap_env.py
+      - run: >-
+          docker compose -f compose.yaml -f deployment/compose/compose.limits.yaml
+          up --build --wait --wait-timeout 180
+      - name: Acceptance scenarios, including a restart while an approval is pending
+        run: >-
+          uv run python scripts/demo.py
+          --restart-cmd "docker compose stop worker api && docker compose start worker api"
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: evidence/
+      - if: always()
+        run: docker compose down -v
+
+  supply-chain:
+    name: dependency audit, secret scan, image scan, SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run pip-audit
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker build --target runtime -t enterprise-agentic-ai-platform:ci .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: enterprise-agentic-ai-platform:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: anchore/sbom-action@v0
+        with:
+          image: enterprise-agentic-ai-platform:ci
+          format: spdx-json
+          output-file: sbom.spdx.json

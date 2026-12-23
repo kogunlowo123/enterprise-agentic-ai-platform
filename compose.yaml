@@ -1,0 +1,132 @@
+# Local MVP profile. Offline after images are built: mock model provider,
+# synthetic data, no cloud account, no external API key.
+#
+#   python scripts/bootstrap_env.py      # once: generate local secrets into .env
+#   docker compose up --build --wait     # or: podman compose up --build -d
+#
+# CPU and memory limits live in deployment/compose/compose.limits.yaml because
+# rootless Podman without cgroup delegation cannot apply them:
+#   docker compose -f compose.yaml -f deployment/compose/compose.limits.yaml up --build --wait
+name: enterprise-agentic-ai-platform
+
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  image: enterprise-agentic-ai-platform:local
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  networks: [platform]
+
+x-platform-env: &platform-env
+  EAIP_ENVIRONMENT: ${EAIP_ENVIRONMENT:-local}
+  EAIP_DATABASE_URL: postgresql://platform_app:${PLATFORM_DB_PASSWORD}@postgres:5432/platform
+  EAIP_AUTH_MODE: ${EAIP_AUTH_MODE:-hs256}
+  EAIP_AUTH_HS256_SECRET: ${EAIP_AUTH_HS256_SECRET}
+  EAIP_AUTH_ISSUER: ${EAIP_AUTH_ISSUER:-https://idp.local.invalid/}
+  EAIP_AUTH_AUDIENCE: ${EAIP_AUTH_AUDIENCE:-enterprise-agentic-ai-platform}
+  EAIP_TOOL_GRANT_SIGNING_KEY: ${EAIP_TOOL_GRANT_SIGNING_KEY}
+  EAIP_MCP_SERVER_URL: http://mcp-server:8081/mcp
+  EAIP_MODEL_PROVIDER: ${EAIP_MODEL_PROVIDER:-mock}
+  EAIP_APPROVAL_TTL_SECONDS: ${EAIP_APPROVAL_TTL_SECONDS:-900}
+  EAIP_WORKER_CONCURRENCY: ${EAIP_WORKER_CONCURRENCY:-2}
+  EAIP_WORKER_LEASE_SECONDS: ${EAIP_WORKER_LEASE_SECONDS:-60}
+  EAIP_RATE_LIMIT_REQUESTS: ${EAIP_RATE_LIMIT_REQUESTS:-120}
+  EAIP_RATE_LIMIT_WINDOW_SECONDS: ${EAIP_RATE_LIMIT_WINDOW_SECONDS:-60}
+  EAIP_OTEL_EXPORTER_OTLP_ENDPOINT: ${EAIP_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+x-tool-env: &tool-env
+  EAIP_TOOL_DATABASE_URL: postgresql://tool_app:${TOOL_DB_PASSWORD}@postgres:5432/tooldata
+  EAIP_TOOL_GRANT_SIGNING_KEY: ${EAIP_TOOL_GRANT_SIGNING_KEY}
+  EAIP_MCP_HOST: 0.0.0.0
+  EAIP_MCP_PORT: "8081"
+  EAIP_MCP_ALLOWED_HOSTS: mcp-server:8081
+  EAIP_OTEL_EXPORTER_OTLP_ENDPOINT: ${EAIP_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+      TOOL_DB_PASSWORD: ${TOOL_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deployment/compose/postgres-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tooldata"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [platform]
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "orchestration.migrate"]
+    environment: *platform-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  tool-migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "mcp_tool_server.migrate"]
+    environment: *tool-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  mcp-server:
+    <<: *app
+    command: ["python", "-m", "mcp_tool_server.server"]
+    environment: *tool-env
+    depends_on:
+      tool-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8081/readyz', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *app
+    command: ["python", "-m", "api_service.main"]
+    environment:
+      <<: *platform-env
+      EAIP_API_HOST: 0.0.0.0
+      EAIP_API_PORT: "8080"
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "worker_service.main"]
+    environment:
+      <<: *platform-env
+      EAIP_WORKER_HEARTBEAT_FILE: /tmp/worker-heartbeat
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mcp-server: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/worker-heartbeat') < 30 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+volumes:
+  pgdata:
+
+networks:
+  platform:

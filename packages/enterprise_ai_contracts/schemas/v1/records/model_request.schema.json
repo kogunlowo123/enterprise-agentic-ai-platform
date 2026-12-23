@@ -1,0 +1,62 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/model_request.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alias": {
+      "enum": [
+        "small",
+        "general",
+        "strong",
+        "judge"
+      ],
+      "title": "Alias",
+      "type": "string"
+    },
+    "output_schema": {
+      "additionalProperties": true,
+      "title": "Output Schema",
+      "type": "object"
+    },
+    "prompt_id": {
+      "title": "Prompt Id",
+      "type": "string"
+    },
+    "prompt_sha256": {
+      "title": "Prompt Sha256",
+      "type": "string"
+    },
+    "prompt_version": {
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "rendered_prompt": {
+      "title": "Rendered Prompt",
+      "type": "string"
+    },
+    "timeout_seconds": {
+      "exclusiveMinimum": 0,
+      "maximum": 600,
+      "title": "Timeout Seconds",
+      "type": "number"
+    },
+    "variables": {
+      "additionalProperties": true,
+      "title": "Variables",
+      "type": "object"
+    }
+  },
+  "required": [
+    "alias",
+    "prompt_id",
+    "prompt_version",
+    "prompt_sha256",
+    "rendered_prompt",
+    "variables",
+    "output_schema",
+    "timeout_seconds"
+  ],
+  "title": "ModelRequest",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

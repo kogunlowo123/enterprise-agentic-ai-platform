@@ -1,0 +1,37 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/retrieval.performed.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acl_filtered_count": {
+      "title": "Acl Filtered Count",
+      "type": "integer"
+    },
+    "candidate_count": {
+      "title": "Candidate Count",
+      "type": "integer"
+    },
+    "query_digest": {
+      "title": "Query Digest",
+      "type": "string"
+    },
+    "returned_count": {
+      "title": "Returned Count",
+      "type": "integer"
+    },
+    "strategy": {
+      "title": "Strategy",
+      "type": "string"
+    }
+  },
+  "required": [
+    "query_digest",
+    "strategy",
+    "candidate_count",
+    "returned_count",
+    "acl_filtered_count"
+  ],
+  "title": "RetrievalPerformed",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

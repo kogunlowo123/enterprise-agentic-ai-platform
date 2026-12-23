@@ -1,0 +1,51 @@
+{
+  "$defs": {
+    "PrincipalType": {
+      "enum": [
+        "user",
+        "service"
+      ],
+      "title": "PrincipalType",
+      "type": "string"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/principal.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The authenticated caller, resolved at the gateway from a verified token.",
+  "properties": {
+    "principal_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Principal Id",
+      "type": "string"
+    },
+    "principal_type": {
+      "$ref": "#/$defs/PrincipalType",
+      "default": "user"
+    },
+    "roles": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Roles",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "tenant_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "principal_id",
+    "tenant_id"
+  ],
+  "title": "Principal",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

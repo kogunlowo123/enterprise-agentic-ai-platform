@@ -1,0 +1,44 @@
+# Tool authorization policy. Default deny: an agent may call a tool only if it
+# is listed under that agent's `allow`, and only with the listed arguments.
+# Every grant on a write tool must set `requires_approval: true`; the policy
+# loader rejects the file otherwise.
+version: 1
+
+tools:
+  supplier_directory_get_supplier:
+    capability: read
+    classification: internal
+  compliance_screen_supplier:
+    capability: read
+    classification: restricted
+  supplier_directory_export_all:
+    capability: read
+    classification: restricted
+  supplier_directory_set_onboarding_status:
+    capability: write
+    classification: internal
+
+agents:
+  supervisor: {}
+  planner: {}
+  security_coordinator: {}
+  researcher:
+    allow:
+      - tool: supplier_directory_get_supplier
+        arguments: { supplier_id: null }
+      - tool: compliance_screen_supplier
+        arguments: { supplier_id: null }
+  executor:
+    allow:
+      - tool: supplier_directory_set_onboarding_status
+        requires_approval: true
+        arguments:
+          supplier_id: null
+          status: [approved, rejected]
+          reason: null
+      - tool: supplier_directory_get_supplier
+        arguments: { supplier_id: null }
+  reviewer:
+    allow:
+      - tool: supplier_directory_get_supplier
+        arguments: { supplier_id: null }

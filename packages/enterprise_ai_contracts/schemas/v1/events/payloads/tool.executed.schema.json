@@ -1,0 +1,51 @@
+{
+  "$defs": {
+    "ToolCapability": {
+      "enum": [
+        "read",
+        "write"
+      ],
+      "title": "ToolCapability",
+      "type": "string"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/tool.executed.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "capability": {
+      "$ref": "#/$defs/ToolCapability"
+    },
+    "deduplicated": {
+      "default": false,
+      "title": "Deduplicated",
+      "type": "boolean"
+    },
+    "idempotency_key": {
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "invocation_id": {
+      "title": "Invocation Id",
+      "type": "string"
+    },
+    "result_digest": {
+      "title": "Result Digest",
+      "type": "string"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "invocation_id",
+    "tool",
+    "capability",
+    "idempotency_key",
+    "result_digest"
+  ],
+  "title": "ToolExecuted",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

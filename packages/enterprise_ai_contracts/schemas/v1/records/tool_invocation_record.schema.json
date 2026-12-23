@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "ToolCapability": {
+      "enum": [
+        "read",
+        "write"
+      ],
+      "title": "ToolCapability",
+      "type": "string"
+    },
+    "ToolInvocationStatus": {
+      "enum": [
+        "requested",
+        "denied",
+        "executed",
+        "failed"
+      ],
+      "title": "ToolInvocationStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/tool_invocation_record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agent_id": {
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "arguments_digest": {
+      "title": "Arguments Digest",
+      "type": "string"
+    },
+    "capability": {
+      "$ref": "#/$defs/ToolCapability"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "invocation_id": {
+      "title": "Invocation Id",
+      "type": "string"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result"
+    },
+    "status": {
+      "$ref": "#/$defs/ToolInvocationStatus"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    },
+    "workflow_id": {
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "invocation_id",
+    "tenant_id",
+    "workflow_id",
+    "agent_id",
+    "tool",
+    "capability",
+    "arguments_digest",
+    "idempotency_key",
+    "status",
+    "created_at"
+  ],
+  "title": "ToolInvocationRecord",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

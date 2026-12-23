@@ -1,0 +1,42 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/cost.usage.recorded.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alias": {
+      "title": "Alias",
+      "type": "string"
+    },
+    "estimated_cost_usd": {
+      "title": "Estimated Cost Usd",
+      "type": "number"
+    },
+    "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+    },
+    "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+    },
+    "pricing_version": {
+      "title": "Pricing Version",
+      "type": "string"
+    },
+    "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "alias",
+    "input_tokens",
+    "output_tokens",
+    "estimated_cost_usd",
+    "pricing_version",
+    "simulated"
+  ],
+  "title": "CostUsageRecorded",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

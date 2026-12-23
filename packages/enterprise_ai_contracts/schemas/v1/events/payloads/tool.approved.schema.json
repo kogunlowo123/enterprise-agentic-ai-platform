@@ -1,0 +1,37 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/tool.approved.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approval_id": {
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "decided_by": {
+      "title": "Decided By",
+      "type": "string"
+    },
+    "invocation_id": {
+      "title": "Invocation Id",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "request_digest": {
+      "title": "Request Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "invocation_id",
+    "approval_id",
+    "decided_by",
+    "request_digest",
+    "reason"
+  ],
+  "title": "ToolApproved",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

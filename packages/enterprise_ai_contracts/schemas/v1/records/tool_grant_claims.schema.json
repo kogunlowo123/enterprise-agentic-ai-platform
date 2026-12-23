@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "ToolCapability": {
+      "enum": [
+        "read",
+        "write"
+      ],
+      "title": "ToolCapability",
+      "type": "string"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/tool_grant_claims.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Claims of the short-lived token that authorises exactly one tool call.",
+  "properties": {
+    "approval_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval Id"
+    },
+    "arguments_digest": {
+      "title": "Arguments Digest",
+      "type": "string"
+    },
+    "aud": {
+      "title": "Aud",
+      "type": "string"
+    },
+    "capability": {
+      "$ref": "#/$defs/ToolCapability"
+    },
+    "exp": {
+      "title": "Exp",
+      "type": "integer"
+    },
+    "iat": {
+      "title": "Iat",
+      "type": "integer"
+    },
+    "idempotency_key": {
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "invocation_id": {
+      "title": "Invocation Id",
+      "type": "string"
+    },
+    "iss": {
+      "title": "Iss",
+      "type": "string"
+    },
+    "jti": {
+      "title": "Jti",
+      "type": "string"
+    },
+    "principal_id": {
+      "title": "Principal Id",
+      "type": "string"
+    },
+    "sub": {
+      "title": "Sub",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    },
+    "workflow_id": {
+      "title": "Workflow Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "tenant_id",
+    "principal_id",
+    "workflow_id",
+    "invocation_id",
+    "tool",
+    "capability",
+    "arguments_digest",
+    "idempotency_key",
+    "iat",
+    "exp",
+    "jti"
+  ],
+  "title": "ToolGrantClaims",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

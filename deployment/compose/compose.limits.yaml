@@ -1,0 +1,17 @@
+# Resource limits for the local profile. Apply on engines that support cgroup
+# limits (Docker, rootful Podman, rootless Podman with cgroup v2 delegation):
+#
+#   docker compose -f compose.yaml -f deployment/compose/compose.limits.yaml up --build --wait
+services:
+  mcp-server:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+  api:
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+  worker:
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }

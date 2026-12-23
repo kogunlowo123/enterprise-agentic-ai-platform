@@ -1,0 +1,22 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/workflow.started.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "input_digest": {
+      "title": "Input Digest",
+      "type": "string"
+    },
+    "workflow_type": {
+      "title": "Workflow Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "workflow_type",
+    "input_digest"
+  ],
+  "title": "WorkflowStarted",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

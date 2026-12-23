@@ -1,0 +1,41 @@
+{
+  "$defs": {
+    "ToolCapability": {
+      "enum": [
+        "read",
+        "write"
+      ],
+      "title": "ToolCapability",
+      "type": "string"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/tool.requested.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "arguments_digest": {
+      "title": "Arguments Digest",
+      "type": "string"
+    },
+    "capability": {
+      "$ref": "#/$defs/ToolCapability"
+    },
+    "invocation_id": {
+      "title": "Invocation Id",
+      "type": "string"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "invocation_id",
+    "tool",
+    "capability",
+    "arguments_digest"
+  ],
+  "title": "ToolRequested",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

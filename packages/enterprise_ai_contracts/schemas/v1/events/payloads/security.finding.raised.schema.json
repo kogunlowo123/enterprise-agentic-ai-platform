@@ -1,0 +1,44 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/events/payloads/security.finding.raised.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "component": {
+      "title": "Component",
+      "type": "string"
+    },
+    "evidence_digest": {
+      "title": "Evidence Digest",
+      "type": "string"
+    },
+    "finding_id": {
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "required": [
+    "finding_id",
+    "severity",
+    "category",
+    "component",
+    "evidence_digest"
+  ],
+  "title": "SecurityFindingRaised",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

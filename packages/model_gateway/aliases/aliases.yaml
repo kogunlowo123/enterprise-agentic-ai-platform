@@ -1,0 +1,26 @@
+# Logical model aliases. Business logic names an alias, never a provider model.
+# Prices for the mock provider are simulated and exist only so that cost
+# attribution and budget enforcement can be exercised offline.
+version: 1
+pricing_version: simulated-v1
+aliases:
+  small:
+    provider: mock
+    model: mock-small
+    input_usd_per_1k_tokens: 0.0002
+    output_usd_per_1k_tokens: 0.0008
+  general:
+    provider: mock
+    model: mock-general
+    input_usd_per_1k_tokens: 0.0010
+    output_usd_per_1k_tokens: 0.0040
+  strong:
+    provider: mock
+    model: mock-strong
+    input_usd_per_1k_tokens: 0.0050
+    output_usd_per_1k_tokens: 0.0200
+  judge:
+    provider: mock
+    model: mock-judge
+    input_usd_per_1k_tokens: 0.0010
+    output_usd_per_1k_tokens: 0.0040

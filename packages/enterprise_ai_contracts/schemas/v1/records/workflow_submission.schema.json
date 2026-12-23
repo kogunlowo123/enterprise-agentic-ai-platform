@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "SupplierOnboardingInput": {
+      "additionalProperties": false,
+      "properties": {
+        "justification": {
+          "maxLength": 500,
+          "minLength": 10,
+          "title": "Justification",
+          "type": "string"
+        },
+        "requested_status": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "title": "Requested Status",
+          "type": "string"
+        },
+        "supplier_id": {
+          "pattern": "^S-\\d{4}$",
+          "title": "Supplier Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "supplier_id",
+        "requested_status",
+        "justification"
+      ],
+      "title": "SupplierOnboardingInput",
+      "type": "object"
+    },
+    "WorkflowBudget": {
+      "additionalProperties": false,
+      "properties": {
+        "max_duration_seconds": {
+          "default": 900,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Max Duration Seconds",
+          "type": "integer"
+        },
+        "max_estimated_cost_usd": {
+          "default": 0.5,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Max Estimated Cost Usd",
+          "type": "number"
+        },
+        "max_model_calls": {
+          "default": 12,
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Max Model Calls",
+          "type": "integer"
+        },
+        "max_steps": {
+          "default": 12,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 10,
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "WorkflowBudget",
+      "type": "object"
+    }
+  },
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/workflow_submission.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "budget": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowBudget"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "input": {
+      "$ref": "#/$defs/SupplierOnboardingInput"
+    },
+    "workflow_type": {
+      "const": "supplier_onboarding_review",
+      "title": "Workflow Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "workflow_type",
+    "input"
+  ],
+  "title": "WorkflowSubmission",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}

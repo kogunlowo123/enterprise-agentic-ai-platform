@@ -1,0 +1,84 @@
+[project]
+name = "enterprise-agentic-ai-platform"
+version = "0.1.0"
+description = "Policy-controlled multi-agent workflow runtime with durable state, human approval and scoped MCP tools."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "langgraph>=0.4",
+    "langgraph-checkpoint-postgres>=2.0",
+    "psycopg[binary,pool]>=3.2",
+    "mcp>=1.12,<2",
+    "opentelemetry-api>=1.28",
+    "opentelemetry-sdk>=1.28",
+    "opentelemetry-exporter-otlp-proto-http>=1.28",
+    "pyjwt[crypto]>=2.9",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-pyyaml>=6.0",
+    "jsonschema>=4.23",
+    "pip-audit>=2.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "packages", "apps/api", "apps/worker", "apps/mcp-server"]
+addopts = "-ra --strict-markers"
+markers = [
+    "postgres: requires a reachable PostgreSQL instance (TEST_DATABASE_URL)",
+    "stack: requires the running Compose stack (PLATFORM_BASE_URL)",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = [".", "packages", "apps/api", "apps/worker", "apps/mcp-server"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "enterprise_ai_contracts", "agent_runtime", "orchestration", "model_gateway", "identity",
+    "authorization", "approvals", "persistence", "telemetry", "platform_config", "agents",
+    "api_service", "worker_service", "mcp_tool_server",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311", "S608"]
+"scripts/**" = ["S603", "S607", "T201"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["packages", "apps/api", "apps/worker", "apps/mcp-server", "."]
+explicit_package_bases = true
+namespace_packages = true
+plugins = ["pydantic.mypy"]
+files = ["packages", "agents", "apps"]
+
+[[tool.mypy.overrides]]
+module = ["langgraph.*", "mcp.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# FastMCP route and tool decorators are untyped.
+module = ["mcp_tool_server.server", "mcp_tool_server.tools"]
+disallow_untyped_decorators = false

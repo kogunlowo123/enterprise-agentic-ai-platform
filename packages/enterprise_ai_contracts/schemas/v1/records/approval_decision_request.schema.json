@@ -1,0 +1,34 @@
+{
+  "$id": "https://schemas.enterprise-ai.example/contracts/v1/records/approval_decision_request.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "approve",
+        "deny"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+    },
+    "request_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Request Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision",
+    "request_digest",
+    "reason"
+  ],
+  "title": "ApprovalDecisionRequest",
+  "type": "object",
+  "x-contract-version": "1.0.0"
+}
