@@ -150,9 +150,9 @@ Every capability carries one of four labels: **Implemented and tested**,
 | Tracing: one trace from API through queue, worker, model call and tool server | Implemented and tested | Verified with an in-memory exporter |
 | Trace export to a collector over OTLP | Implemented but not fully tested | Configuration path exists; no collector was run |
 | Metrics | Scaffold only | Counters are defined and incremented, but no meter provider or exporter is configured, so nothing is emitted |
-| Local profile on Compose | Implemented and tested | Tested with Podman 5.8.10 and podman-compose 1.6.0 on Windows 11. Not yet run under Docker. |
-| Compose resource limits overlay | Scaffold only | [`deployment/compose/compose.limits.yaml`](deployment/compose/compose.limits.yaml) has not been run; rootless Podman on the test machine cannot apply cgroup limits |
-| GitHub Actions pipeline | Scaffold only | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) has never executed because the repository has not been pushed. The commands it runs were executed locally, except the secret scan, image scan and SBOM steps. |
+| Local profile on Compose | Implemented and tested | Podman 5.8.10 with podman-compose 1.6.0 on Windows 11, and Docker Compose on the GitHub-hosted Ubuntu runner in CI |
+| Compose resource limits overlay | Implemented and tested | [`deployment/compose/compose.limits.yaml`](deployment/compose/compose.limits.yaml) is applied in the CI acceptance job. Rootless Podman without cgroup delegation cannot apply it. |
+| GitHub Actions pipeline | Implemented but not fully tested | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint, types, drift checks, four test suites, Compose acceptance with a restart, dependency audit, secret scan, image scan and SBOM all pass on `main`. The contract compatibility step runs only on pull requests and has not executed yet. Actions are pinned by tag, not by commit digest. |
 | Jenkins pipeline | Planned | |
 | Kubernetes manifests, Helm chart, cloud deployment | Planned | Nothing has been provisioned |
 | Policy engine (OPA) in place of the YAML policy | Planned | |

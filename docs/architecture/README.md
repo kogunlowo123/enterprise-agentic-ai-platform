@@ -334,9 +334,9 @@ Container hardening set in [`compose.yaml`](../../compose.yaml) for the three
 application services: `read_only: true`, `cap_drop: [ALL]`,
 `no-new-privileges`, `tmpfs` for `/tmp`, non-root user from the image, health
 checks, and start-up ordering through `depends_on` conditions. CPU and memory
-limits are in the overlay `deployment/compose/compose.limits.yaml`, which has
-not been run (**Scaffold only**): rootless Podman without cgroup delegation
-cannot apply them.
+limits are in the overlay `deployment/compose/compose.limits.yaml`, applied in
+the CI acceptance job; rootless Podman without cgroup delegation cannot apply
+them.
 
 ### Production reference profile
 
@@ -349,7 +349,7 @@ have code behind them.
 
 | Concern | Local MVP profile | Production reference profile |
 |---|---|---|
-| Runtime | Docker Compose or Podman Compose, one host. **Implemented and tested** with Podman 5.8.10 and podman-compose 1.6.0; not run under Docker (see the [quickstart](../runbooks/local-quickstart.md#verification-status)). | Kubernetes manifests and Helm chart. **Planned**. |
+| Runtime | Docker Compose or Podman Compose, one host. **Implemented and tested** with Podman 5.8.10 and podman-compose 1.6.0, and with Docker Compose in CI (see the [quickstart](../runbooks/local-quickstart.md#verification-status)). | Kubernetes manifests and Helm chart. **Planned**. |
 | Caller identity | HS256 tokens minted by `scripts/mint_dev_token.py` for synthetic personas. **Implemented and tested**. | `EAIP_AUTH_MODE=jwks` with RS256/ES256 tokens from an external identity provider. Verifier **Implemented and tested** against a locally generated key pair; no real identity provider has been connected. The API refuses to start with `auth_mode=hs256` when `environment=production` (**Implemented but not fully tested**: no automated test covers this start-up check). |
 | Tool grants | HS256 with a key shared by the platform and the tool server. **Implemented and tested**. | Asymmetric signing so the tool server can verify but not mint. **Planned**. |
 | Model provider | Deterministic mock behind aliases. **Implemented and tested**. | A real provider adapter behind the same `ModelProvider` protocol. **Planned**; `model_provider` accepts only `mock`. |
@@ -360,7 +360,7 @@ have code behind them.
 | Rate limiting | In-process fixed window per tenant and principal. **Implemented and tested**. | Shared limiter at the ingress or in a shared store. **Planned**. |
 | Audit durability | Hash chain plus append-only triggers in the platform database. **Implemented and tested**. | Forwarding to external write-once storage. **Planned**. |
 | TLS | None; traffic stays on the loopback interface and the Compose network. | TLS at the ingress and between services. **Planned**. |
-| CI | — | GitHub Actions workflow: **Scaffold only** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) exists and has never executed). Jenkinsfile: **Planned**. |
+| CI | — | GitHub Actions workflow: **Implemented but not fully tested** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) passes on `main`; its pull-request compatibility step has not executed). Jenkinsfile: **Planned**. |
 
 ## 7. Trust boundaries
 

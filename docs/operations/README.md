@@ -415,14 +415,14 @@ before any implementation.
 | Observability | Metric counters | Implemented but not fully tested (recorded, not exported) |
 | Observability | Metric export, dashboards, alerts, objectives with targets | Planned |
 | Packaging | Container image (non-root, multi-stage); `dev` target used to run the test suite | Implemented and tested (`runtime` target built and run in the Compose acceptance run) |
-| Packaging | Compose stack with hardening options and health checks | Implemented and tested on Podman 5.8.10 with podman-compose 1.6.0; not run under Docker |
-| Packaging | Compose CPU and memory limits overlay | Scaffold only (never run) |
+| Packaging | Compose stack with hardening options and health checks | Implemented and tested on Podman 5.8.10 with podman-compose 1.6.0, and on Docker Compose in CI |
+| Packaging | Compose CPU and memory limits overlay | Implemented and tested (applied in the CI acceptance job) |
 | Packaging | Kubernetes manifests | Planned |
 | Packaging | Helm chart | Planned |
-| Delivery | GitHub Actions workflow (lint, types, tests, drift and compatibility checks, Compose acceptance, scans, SBOM) | Scaffold only (written, never executed) |
+| Delivery | GitHub Actions workflow (lint, types, tests, drift checks, Compose acceptance, dependency audit, secret scan, image scan, SBOM) | Implemented but not fully tested: passes on `main`; the pull-request compatibility step has not executed |
 | Delivery | Jenkinsfile | Planned |
 | Delivery | Dependency audit (`pip-audit`) and secret scan (`gitleaks`) | Executed locally: no findings |
-| Delivery | Image vulnerability scan, SBOM | Planned (present only as unexecuted CI steps) |
+| Delivery | Image vulnerability scan, SBOM | Executed in CI: no unfixed critical or high findings; SBOM generated per run |
 | Quality | Lint (`ruff check`) clean | Executed on the host: passed |
 | Quality | Static typing (`mypy`, strict) | Executed in the `dev` container: no issues in 65 source files |
 | Quality | Unit, contract, integration and security suites | 226 passed in the `dev` container against PostgreSQL 16 |

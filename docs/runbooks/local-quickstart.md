@@ -15,7 +15,7 @@ Read this before relying on the commands below.
 | Automated test suite (unit, contract, integration, security) | Executed in a Linux development container built from the `dev` target, against a PostgreSQL 16 container: 226 tests passed. |
 | The same code paths this runbook drives over HTTP (submit, approve, write, audit) | Exercised by the integration and security tests in one process, with the API called through an in-process test client and the tool server over a real MCP session. |
 | `runtime` image build and the full stack | Executed with Podman 5.8.10 and podman-compose 1.6.0 on Windows 11 (`uvx podman-compose up --build -d`). All services became healthy. |
-| `docker compose up --build --wait` as written below | Not executed: Docker is not installed on the test machine. |
+| `docker compose up --build --wait` as written below | Executed by the CI acceptance job on a GitHub-hosted Ubuntu runner (with the limits overlay). Not executed on the Windows test machine, which has no Docker. |
 | Token minting in section 3 and the `curl` and `jq` sequence in sections 4 to 6 | Executed against the running stack; every expected value below was observed. |
 | Section 7 cases | Covered by the integration and acceptance suites, not typed by hand. |
 | Section 10 commands | The Podman equivalent was executed; the Docker form as written was not. |
