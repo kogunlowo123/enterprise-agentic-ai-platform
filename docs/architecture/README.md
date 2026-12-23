@@ -17,6 +17,11 @@ synthetic and all model calls go to a deterministic mock provider.
 Diagram nodes are links. Internal nodes open the implementing directory;
 third-party nodes open the vendor's documentation.
 
+![Request flow through the platform](platform-flow.svg)
+
+The numbered request flow at a glance. The C4 views below break it down; every
+node in them links to its implementation.
+
 ## 1. System context (C4 level 1)
 
 ```mermaid

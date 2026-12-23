@@ -1,5 +1,7 @@
 # Enterprise Agentic AI Platform
 
+[![ci](https://github.com/kogunlowo123/enterprise-agentic-ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/kogunlowo123/enterprise-agentic-ai-platform/actions/workflows/ci.yml)
+
 A reference platform for running multi-agent workflows that are allowed to change
 business systems only through controlled, audited, human-approved tool calls.
 
@@ -23,27 +25,24 @@ synthetic data. No cloud account or model API key is needed.
 
 ## Architecture in one picture
 
-```mermaid
-flowchart LR
-    client["API client"] --> api["API gateway<br/>FastAPI"]
-    api --> pg[("PostgreSQL<br/>state, queue, audit, checkpoints")]
-    worker["Worker"] --> pg
-    worker --> wf["Workflow graph<br/>LangGraph, six agents"]
-    wf --> gateway["Model gateway<br/>mock provider"]
-    wf --> tools["Tool gateway<br/>policy, approvals, grants"]
-    tools --> mcp["MCP tool server"]
-    mcp --> tooldb[("PostgreSQL<br/>synthetic supplier directory")]
+[![Request flow: client, API gateway, PostgreSQL, worker, six-agent workflow graph, model gateway, tool gateway, MCP tool server](docs/architecture/platform-flow.svg)](docs/architecture/platform-flow.svg)
 
-    click api "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/apps/api/api_service" "API gateway source"
-    click worker "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/apps/worker/worker_service" "Worker source"
-    click pg "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/migrations" "Platform schema"
-    click wf "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/packages/orchestration" "Workflow graph source"
-    click gateway "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/packages/model_gateway" "Model gateway source"
-    click tools "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/blob/main/packages/agent_runtime/tools.py" "Tool gateway source"
-    click mcp "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/apps/mcp-server/mcp_tool_server" "MCP tool server source"
-    click tooldb "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/tree/main/apps/mcp-server/mcp_tool_server/migrations" "Tool data schema"
-    click client "https://github.com/kogunlowo123/enterprise-agentic-ai-platform/blob/main/docs/api.md" "API reference"
-```
+Components in the diagram:
+[API gateway](apps/api/api_service) ·
+[Worker](apps/worker/worker_service) ·
+[PostgreSQL schema](migrations) ·
+[Workflow graph](packages/orchestration) ·
+[Agents](agents) ·
+[Approval gate](packages/approvals) ·
+[Budgets](packages/agent_runtime/__init__.py) ·
+[Prompts](prompts) ·
+[Model gateway](packages/model_gateway) ·
+[Tool gateway](packages/agent_runtime/tools.py) ·
+[MCP tool server](apps/mcp-server/mcp_tool_server) ·
+[Tool data schema](apps/mcp-server/mcp_tool_server/migrations) ·
+[API reference](docs/api.md)
+
+Opened on its own, the SVG links every box to its source directory.
 
 The full C4 set, the request sequence and the trust boundaries are in
 [`docs/architecture`](docs/architecture/README.md).
